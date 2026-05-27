@@ -1,0 +1,23 @@
+version: "3.8"
+services:
+  # 1. Centero 역할을 하는 가상 HART-IP 게이트웨이 서버
+  hart-gateway:
+    build: ./hart-gateway
+    ports:
+      - "5094:5094" # HART-IP 표준 포트
+    networks:
+      - hart-network
+
+  # 2. Java Spring Boot 모니터링 시스템
+  monitoring-app:
+    build: ./monitoring-app
+    ports:
+      - "8080:8080"
+    depends_on:
+      - hart-gateway
+    networks:
+      - hart-network
+
+networks:
+  hart-network:
+    driver: bridge
