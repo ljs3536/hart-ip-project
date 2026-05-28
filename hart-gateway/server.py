@@ -2,6 +2,7 @@ import socket
 import struct
 import time
 import logging
+import random
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(message)s')
 
@@ -49,12 +50,18 @@ def run_server():
                 
                 # 입체적 데이터 준비
                 current_value = SENSOR_DATA[data_idx % len(SENSOR_DATA)]
-                battery_level = 98.5 # 진단 변수 1
-                device_status = 0x00 # 진단 변수 2 (0x00: 정상)
+                
+                # 배터리는 80.0 ~ 100.0 사이에서 랜덤하게 요동치도록 설정
+                battery_level = round(random.uniform(80.0, 100.0), 1)
+                
+                # 기본 상태는 정상(0x00)
+                device_status = 0x00
                 
                 # 만약 센서 데이터 수치가 높으면(누수 징후) 장치 상태 코드 변경 시뮬레이션
                 if current_value > 0.05:
-                    device_status = 0x04 # Warning / Alert 상태 비트 활성화
+                    device_status = 0x04 # 0x04: 위험 (Warning)
+                elif random.random() < 0.1:
+                    device_status = random.choice([0x01, 0x02, 0x08])
                 
                 # 패킷 조립 및 전송
                 response_packet = build_hart_ip_packet(seq_num, current_value, battery_level, device_status)
@@ -62,7 +69,7 @@ def run_server():
                 
                 logging.info(f"HART-IP 전송 | 값: {current_value:.6f} | 배터리: {battery_level}% | 상태: {hex(device_status)}")
                 data_idx += 1
-                time.sleep(1)
+                # time.sleep(1)
         except Exception as e:
             logging.error(f"통신 중 끊김: {e}")
         finally:
